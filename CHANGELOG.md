@@ -32,6 +32,21 @@ Sources are credited with an `Adapted-from` link where the code came from anothe
 - **Incall vibration options** (connect / waiting / disconnect). (`fwb` + `Settings` + `Telecomm`)
 - **Battery saver** no longer force-lowers refresh rate (toggle).
 - **Power off alarm** notification, strict standby policy, PIP fixes, unlinked ringer streams.
+- **Per-app volume** — volume dialog gets an App Volume panel with a per-app
+  slider (`frameworks/av` audio flinger + `fwb` + `Settings`).
+- **Hotspot toggle** in the QS internet dialog, with connected-device summary.
+- **Ignore window secure flags** — allows screenshots/screen recording in apps that
+  set `FLAG_SECURE` (Display settings). (`fwb` + `Settings`)
+- **Hide developer status** — hides ADB/dev-options state from apps. (`fwb` + `Settings`)
+- **Advanced reboot** entries hidden while the keyguard is showing.
+- **Privacy chip** now appears for all privacy events (upstream compared the
+  wrong `forceVisible` state).
+- **Rounded adaptive icon mask**, rounded corners on the activity open/close
+  animation, and an exit-animation boost for apps.
+- **OOS-style Settings theme**: preference category headers and switch widgets
+  restyled to match the redesigned About Phone page.
+- **About Phone redesigned** — banner card, device-name row, storage card and a
+  system-info card (color accents, night variants), replacing the stock list.
 
 ### Fonts
 
@@ -86,6 +101,23 @@ From RvOS-CLO:
 - `Connectivity`: allow tethering to use a VPN upstream.
 - `bionic`: switch to the jemalloc allocator.
 - `system/core`: disable scudo in `debuggerd`.
+- `system/core`: redact dm-crypt keys in `libdm` table dumps, seal ashmem on memfd backends.
+- `Connectivity`: permission check on `offerNetwork`, `ro.vendor.api_level` for ipsec,
+  WiGig tethering revived.
+- `art`: use `stp`/`ldp` for native calls on arm64.
+- `build/make`: always use release-keys sysprops, no `su` in the product.
+- `packages/services/Telecomm`: merged the CLO 17000 baseline (call-redirection and
+  connection timeouts, cross-user icon validation).
+- `packages/apps/Launcher3`: fast-forwarded to the AOSPA-alioth branch (themed icons,
+  recents clear-all, Pixel dimensions, memory-info fixes).
+- `frameworks/opt/net/wifi`: `WifiTrackerLib` min SDK 29.
+- `packages/modules/Bluetooth`, `packages/apps/Nfc`, `hardware/interfaces` and the
+  Qualcomm Bluetooth app: CLO 17000 baseline (avrc/OPP/ATT security fixes, NFC
+  preinstalled-app filtering, audio effect lifetime fixes).
+- `frameworks/av`: dropped a stale permission branch the CLO merge left inside
+  `AudioPolicyService::startInput` (it did not compile).
+- `frameworks/base`: `StatusHints.getUserIdFromAuthority`, needed by the new
+  Telecom account-icon boundary check.
 
 ### Recovery
 
