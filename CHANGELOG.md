@@ -1,0 +1,121 @@
+# ProjectAshes changelog (alioth)
+
+AOSPA 13 (topaz) based ROM for the Xiaomi Poco F3 / Redmi K40 (`alioth`).
+
+Everything below is what actually changed **in this tree**, in the order it landed.
+Sources are credited with an `Adapted-from` link where the code came from another ROM.
+
+---
+
+## 0.1 — 2026-11-26
+
+### ROM identity
+
+- Renamed the build output to
+  `ProjectAshes-<device>-<buildtype>-<version>-<GMS|VANILLA>-<timestamp>.zip`
+  (`vendor/aospa` `version.mk` + `build.sh`, `ROM_NAME`, timestamped `BUILD_DATE`).
+
+### Display / UI
+
+- **AOD on charging only** — new `doze_on_charge` secure setting, switch under
+  Settings → Security → Lock screen. (`fwb` + `Settings`)
+- **Always-on display refresh rate** — `config_aodMaxRefreshRate`, applied while dozing.
+  Upstream commit referenced the resource but never declared or used the field; fixed here.
+- **Immersive Navigation** — hide the gesture pill and nav bar padding. (`fwb` + `Settings`)
+- **Advanced reboot** — power menu reboot toggle. (`fwb` + `Settings`)
+- **Network traffic** — status bar speed indicator with auto-hide threshold. (`fwb` SystemUI + `Settings`)
+- **VoLTE / VoWiFi** status bar icon, improved mobile + Wi-Fi activity indicators,
+  mobile data type icon scaling, daily data usage in the QS footer.
+- **4G instead of LTE** and **data-disabled icon** toggles (Network & internet).
+- **NFC** QS tile, legacy Wi-Fi/cellular QS tiles, Fluent-style ripple,
+  monet notification background on heads-up, notification `monet` chroma fix.
+- **Incall vibration options** (connect / waiting / disconnect). (`fwb` + `Settings` + `Telecomm`)
+- **Battery saver** no longer force-lowers refresh rate (toggle).
+- **Power off alarm** notification, strict standby policy, PIP fixes, unlinked ringer streams.
+
+### Fonts
+
+- **Google Sans** is the default body + headline family.
+- **JetBrains Mono** is the default monospace family (`fonts.xml`).
+- Added selectable **Volte Round** and **Linotte** font packs, plus Google Sans Medium.
+
+### Game Space
+
+- Ported the GameSpace app (built in-tree), SystemUI `GameSpaceManager` with
+  fullscreen-intent suppression, Settings entry, and the `GameManagerService`
+  `GAME_OVERLAY` → `DeviceConfig` bridge.
+- `GameSpaceManager` needs the App Lock API upstream; replaced with a
+  notification-visibility check so it builds on stock AOSPA.
+
+### Spoofing / Play Integrity
+
+- **Keybox attestation spoofing** (TrickyStore-style, in-ROM, no root):
+  `KeyboxImitationHooks`, `KeyProviderManager`, `KeyboxUtils`, `KeyboxChainGenerator`,
+  hooked into `KeyStore2.getKeyEntry`, `KeyStoreSecurityLevel.generateKey` and key deletion.
+- **Keybox XML picker** in Settings → System → Spoofing; the file is stored verbatim in
+  `Settings.Secure.KEYBOX_DATA`.
+- **PIF / GMS spoofing** via `PropsHooksUtils`, plus **Google Photos** spoof
+  (Pixel XL, unlimited storage) and **per-app** spoofing from a JSON map.
+- Repackaged **bcpkix** in `external/bouncycastle` (needed to build spoofed chains) and
+  enabled the EC/ECDSA provider.
+- Registered `KEYBOX_DATA`, `VBOOT_KEY`, `VBOOT_HASH` in `SecureSettingsValidators`
+  and the secure backup list — without this the writes are rejected and spoofing never activates.
+
+### Launcher
+
+- Synced the AOSPA-alioth Launcher3 branch: **themed icon support** (system + all-apps
+  toggle), clear-all button in recents, Pixel Launcher dimensions, search icon removal,
+  usage-stats/surface-flinger permissions, several recents/NPE fixes.
+
+### Platform / performance
+
+Taken from AOSPA-alioth `frameworks_base`:
+
+- Immersive navigation, AOD refresh cap, advanced reboot, PowerOffAlarm notification.
+- `ViewRootImpl` max fling ticks 24, `Trace` debug tracing off on production builds,
+  `-O3` for `core/jni`, ThinLTO for `libandroid_runtime` and `libandroid_defaults`.
+- APK signature scheme v1 for API 30+, default aspect-ratio limit removed for old apps,
+  `MEDIA_MOUNTED` broadcast blocked for restricted apps.
+- Strict standby policy, binder proxy tracking eng-only, location/mic icons exposed to Tuner.
+
+From RvOS-CLO:
+
+- CLO security baseline bumped to `LA.QSSI.13.0.r1-17000-qssi.0` in
+  `frameworks/av`, `frameworks/native`, `packages/modules/Wifi`,
+  `packages/services/Telephony`, `packages/providers/MediaProvider`.
+- `Connectivity`: allow tethering to use a VPN upstream.
+- `bionic`: switch to the jemalloc allocator.
+- `system/core`: disable scudo in `debuggerd`.
+
+### Recovery
+
+- Allow downgrade on A/B, skip signature verification, exfat sdcards, hide rescue mode
+  in non-eng builds, unmount system, virtual A/B writes, proper shell environment
+  (needs the `external/mksh` `mkshrc.recovery` target).
+- Marks recovery as AOSPA Fastboot.
+
+### Compatibility fixes made while porting
+
+These were **not** in the source ROMs; they were needed to make the ports work here:
+
+- `PowerOffAlarmService`: the receiver is registered in `onStart()` but the notification
+  manager was only built at `PHASE_BOOT_COMPLETED` → `NullPointerException` killed
+  `system_server` on every `TIME_SET`. Initialise in the constructor and guard.
+- `PropsHooksUtils`: called `getMaximumWindowMetrics()` in every process → NPE in
+  WebView sandboxed processes, killing all in-app renderers. Only query it when needed.
+- `PropsHooksUtils`: read `SECURITY_PATCH`/`RELEASE` while the PIF JSON ships
+  `VERSION.SECURITY_PATCH`/`VERSION.RELEASE` → spoofed values were never applied.
+- PIF "Update JSON" pointed at a deleted RisingOS wiki path (404) → use a live source.
+- `MobileSignalController`: missing `TYPE_NETWORK_TRAFFIC` import and an undeclared
+  `mAODMaxRefreshRate` field (both broken in the upstream commit).
+- `Settings` network traffic: source used a boolean `NETWORK_TRAFFIC_AUTOHIDE`, this tree
+  uses `NETWORK_TRAFFIC_AUTOHIDE_THRESHOLD` (KB/s) → adapted.
+- `WITH_GMS` gating broke Pixel sepolicy in the board phase; GMS/Pixel stay
+  unconditionally inherited (the flag only names the zip).
+
+---
+
+## Not included
+
+- **Dolby** — skipped. `pa-sanji/android_hardware_dolby` has a working alioth Stage 1 port.
+- **Lunaris Dialer** — not ported; the ROM ships the Google Dialer prebuilt.
