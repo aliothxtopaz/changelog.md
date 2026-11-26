@@ -47,6 +47,9 @@ Sources are credited with an `Adapted-from` link where the code came from anothe
   restyled to match the redesigned About Phone page.
 - **About Phone redesigned** — banner card, device-name row, storage card and a
   system-info card (color accents, night variants), replacing the stock list.
+  The banner shows `ProjectAshes | <version> | <build type>` from the `ro.ashes.*`
+  props; the source ROM's wordmark artwork was dropped. The system card reads the
+  SoC, RAM/ZRAM, display, battery and camera info from the device.
 
 ### Fonts
 
