@@ -167,6 +167,22 @@ From RvOS-CLO:
 - `PropImitationHooks`: also spoof in the `persistent`, `pixelmigrate` and
   Google-restore processes so account restore works.
 
+### Dialer
+
+- Google Dialer replaced with the in-tree AOSP Dialer (default dialer, privapp
+  allowlist), plus the upstream stale missed-call notification fix.
+
+### launcher
+
+- Ported `Use correct area for freeform icon view` and `Set scrollfriction to 0.006f`
+  from Lunaris' Launcher3. The rest of that branch is Android 15 code and conflicts
+  with this Android 13 tree.
+
+### dexopt
+
+- installd no longer generates 32-bit app images; dex2oat aborted in
+  `ImageWriter::GetNativeRelocation()` while writing one for the Google app.
+
 ### Kernel
 
 - **KernelSU-Next v1.1.1** imported into `drivers/kernelsu` (`CONFIG_KSU=y`,
