@@ -39,6 +39,13 @@ Sources are credited with an `Adapted-from` link where the code came from anothe
   set `FLAG_SECURE` (Display settings). (`fwb` + `Settings`)
 - **Hide developer status** — hides ADB/dev-options state from apps. (`fwb` + `Settings`)
 - **Advanced reboot** entries hidden while the keyguard is showing.
+- **Hotspot from the QS internet dialog** now asks for the device to be unlocked first.
+- **Doze**: on devices without an AOD brightness sensor the black front scrim is
+  cleared instead of staying on top of the screen after doze.
+- **SystemUI `WakeLock`**: release is skipped when the lock is not held, preventing
+  the "WakeLock under-locked Doze" crash.
+- **Spoofing**: GMS props are also applied in the `persistent`, `pixelmigrate`
+  and restore processes so Google account restore works.
 - **Privacy chip** now appears for all privacy events (upstream compared the
   wrong `forceVisible` state).
 - **Rounded adaptive icon mask**, rounded corners on the activity open/close
@@ -122,6 +129,16 @@ From RvOS-CLO:
 - `frameworks/base`: `StatusHints.getUserIdFromAuthority`, needed by the new
   Telecom account-icon boundary check.
 
+### AOSPA-alioth follow-up fixes
+
+- SystemUI: clear the doze front scrim when there is no AOD brightness sensor
+  (black screen after doze).
+- SystemUI `WakeLock`: only release a lock that is still held ("WakeLock
+  under-locked Doze" crash).
+- QS internet dialog: require unlocking before turning the hotspot on.
+- `PropImitationHooks`: also spoof in the `persistent`, `pixelmigrate` and
+  Google-restore processes so account restore works.
+
 ### Recovery
 
 - Allow downgrade on A/B, skip signature verification, exfat sdcards, hide rescue mode
@@ -133,9 +150,10 @@ From RvOS-CLO:
 
 These were **not** in the source ROMs; they were needed to make the ports work here:
 
-- `PowerOffAlarmService`: the receiver is registered in `onStart()` but the notification
-  manager was only built at `PHASE_BOOT_COMPLETED` → `NullPointerException` killed
-  `system_server` on every `TIME_SET`. Initialise in the constructor and guard.
+- `PowerOffAlarmService`: building the notification channel in the constructor runs
+  before `NotificationManagerService` exists → `NullPointerException` and a
+  `system_server` crash loop on every boot (ROM stuck on the boot logo). The channel
+  and notification are now created lazily, on the first alarm change.
 - `PropsHooksUtils`: called `getMaximumWindowMetrics()` in every process → NPE in
   WebView sandboxed processes, killing all in-app renderers. Only query it when needed.
 - `PropsHooksUtils`: read `SECURITY_PATCH`/`RELEASE` while the PIF JSON ships
