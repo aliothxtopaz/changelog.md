@@ -167,6 +167,15 @@ From RvOS-CLO:
 - `PropImitationHooks`: also spoof in the `persistent`, `pixelmigrate` and
   Google-restore processes so account restore works.
 
+### Xiaomi Parts
+
+- Imported the LineageOS Xiaomi Parts app: HBM and auto HBM, DC dimming, ambient
+  display (pickup/hand wave/pocket), clear speaker, thermal profiles, per-app
+  refresh rate, refresh-rate QS tile and the numeric speed-dial-style seek bars.
+  The shared `org.lineageos.settings.resources` strings are bundled with the app;
+  touch profiles use a reflection proxy because the Xiaomi touch HAL Java library
+  isn't linked here.
+
 ### Dialer
 
 - Google Dialer replaced with the in-tree AOSP Dialer (default dialer, privapp
