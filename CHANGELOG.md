@@ -167,6 +167,19 @@ From RvOS-CLO:
 - `PropImitationHooks`: also spoof in the `persistent`, `pixelmigrate` and
   Google-restore processes so account restore works.
 
+### Fixes from the latest log review
+
+- Certified PIF props: `Resources.getSystem()` can return the empty default array
+  when the framework RRO is not visible, which meant **no spoofing at all**. A
+  built-in Pixel 9 Pro fallback is used in that case, and the hook logs the
+  spoofed fingerprint so this is verifiable from logcat.
+- Torch: long press now opens the brightness slider even when the torch is off and
+  logs the action; the camera path itself was already applying the level.
+- Volte Round: shipped the full Light/Regular/Medium/Semibold/Bold family and mapped
+  medium text to Semibold.
+- Immersive navigation: the overlay applied (interaction mode 2) but left a 48dp
+  navigation frame; the frame height is collapsed too.
+
 ### Xiaomi Parts
 
 - Imported the LineageOS Xiaomi Parts app: HBM and auto HBM, DC dimming, ambient
