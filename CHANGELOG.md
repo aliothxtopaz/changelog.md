@@ -64,6 +64,15 @@ Sources are credited with an `Adapted-from` link where the code came from anothe
 - **JetBrains Mono** is the default monospace family (`fonts.xml`).
 - Added selectable **Volte Round** and **Linotte** font packs, plus Google Sans Medium.
 
+### Fonts — fixes
+
+- The JetBrains Mono TTFs were referenced by `fonts.xml` but never declared as
+  `prebuilt_font`, so they never reached `/system/fonts` and monospace fell back to
+  the default family. They are now built into the image.
+- `google-sans-medium` asked the variable Google Sans for `wght=500` inside a
+  single-font family, which is ignored — QS titles and other medium text rendered
+  regular. The medium families now use the static `GoogleSansMedium.ttf`.
+
 ### Game Space
 
 - Ported the GameSpace app (built in-tree), SystemUI `GameSpaceManager` with
