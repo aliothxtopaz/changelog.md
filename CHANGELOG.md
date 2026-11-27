@@ -167,6 +167,13 @@ From RvOS-CLO:
 - `PropImitationHooks`: also spoof in the `persistent`, `pixelmigrate` and
   Google-restore processes so account restore works.
 
+### Kernel
+
+- **KernelSU-Next v1.1.1** imported into `drivers/kernelsu` (`CONFIG_KSU=y`,
+  `CONFIG_KPROBES` disabled) with the non-GKI manual hooks for execveat,
+  `vfs_read`, stat, faccessat, devpts and input. Install the KernelSU-Next manager
+  app to grant root.
+
 ### Recovery
 
 - Allow downgrade on A/B, skip signature verification, exfat sdcards, hide rescue mode
