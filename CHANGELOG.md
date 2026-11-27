@@ -69,9 +69,28 @@ Sources are credited with an `Adapted-from` link where the code came from anothe
 - The JetBrains Mono TTFs were referenced by `fonts.xml` but never declared as
   `prebuilt_font`, so they never reached `/system/fonts` and monospace fell back to
   the default family. They are now built into the image.
-- `google-sans-medium` asked the variable Google Sans for `wght=500` inside a
-  single-font family, which is ignored — QS titles and other medium text rendered
-  regular. The medium families now use the static `GoogleSansMedium.ttf`.
+- The `google-sans*` families asked the variable Google Sans for `wght=500/700`
+  inside single-font families, which this platform ignores — medium and bold text
+  rendered regular. Static 400/500/700 instances are now generated from the Pixel
+  variable font and shipped in `/product/fonts`.
+
+### Torch brightness
+
+- **Torch strength control** — long-press the flashlight QS tile while the torch is on
+  to get a brightness slider. Implemented as a `libcameraservice` extension
+  (`CameraProviderExtension`, adapted from LMODroid) that drives the alioth
+  `pm8150l` LED nodes, plus `CameraProviderManager` hooks, ueventd ownership and a
+  `sysfs_torch` SELinux type. Falls back to the plain on/off toggle when the device
+  reports no strength levels.
+
+### Play Integrity
+
+- Certified build properties now use the Lunaris `FIELD:value` list
+  (Pixel 9 Pro `caiman_beta`, Android 16, SPL 2025-10) instead of the old
+  Nexus 5X / Android 8.0 tuple.
+- `PropImitationHooks` no longer aborts key attestation for Play Integrity, so the
+  keybox-spoofed chain is actually used.
+- A PIF JSON picked in Settings now takes precedence over the built-in list.
 
 ### Game Space
 
