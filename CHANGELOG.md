@@ -165,6 +165,11 @@ These were **not** in the source ROMs; they were needed to make the ports work h
   uses `NETWORK_TRAFFIC_AUTOHIDE_THRESHOLD` (KB/s) → adapted.
 - `WITH_GMS` gating broke Pixel sepolicy in the board phase; GMS/Pixel stay
   unconditionally inherited (the flag only names the zip).
+- Keybox spoofing demanded both an EC and an RSA key, so EC-only keyboxes were
+  silently rejected ("Failed to load keybox from XML setting") and nothing was
+  spoofed. Either algorithm now suffices.
+- The keybox certificate chain was sorted alphabetically instead of keeping the
+  order from the XML, producing an invalid chain. It is now read as `CERT_1..n`.
 
 ---
 
