@@ -342,6 +342,29 @@ Framework / Settings / vendor:
 - Sources credited in the commits: VoltageOS Powerhub (13) for the
   shade/notification toggles, AOSPA-alioth for the platform fixes, EmanuelCN for
   the Xiaomi Parts sepolicy layout.
+- **Fixed the empty screen.** This Settings fork's custom screens have to inflate
+  their XML from `onCreate` with `addPreferencesFromResource()`; relying on
+  `getPreferenceScreenResId()`/`onCreatePreferences` launched the fragment but
+  left it blank. The screen now uses the working pattern and flat preference
+  categories, and logs its creation and any missing keys.
+
+### Launcher3
+
+- Ported the first batch of customizations adapted from VoltageOS Launcher3 (13):
+  - **Wallpaper scrolling** on/off, **wallpaper zooming**, **short parallax** and
+    **single-page centering** (`WallpaperOffsetInterpolator`,
+    `BaseDepthController`).
+  - **Max lines for app labels** (`BubbleTextView`, `FolderIcon`).
+  - **App drawer search bar** toggle.
+  - **Dark status bar** and **hide status bar** on the home screen.
+  - **Background blur depth** for recents and the drawer.
+  - **Manual restart** preference.
+  - **Recents and app drawer background opacity**.
+- The settings entries are wired into this tree's existing
+  `launcher_preferences.xml` instead of Voltage's separate fragments.
+- Still pending from the Launcher3 list: hotseat background/opacity, recents
+  memory info, task locking, QSB corner radius, phone taskbar, extra grids,
+  resize-any-widget, and QuickSpace.
 
 ### Verified
 
