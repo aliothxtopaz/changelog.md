@@ -264,6 +264,13 @@ These were **not** in the source ROMs; they were needed to make the ports work h
     `dimlayer_exposure`.
 - Result: thermal profiles, DC dimming and HBM actually reach their nodes instead
   of being denied and only logged.
+- **DC dimming kernel support** (authored by Devries, from the sm8250 exposure
+  dim layer series): the `dimlayer_exposure` sysfs attribute only exists when
+  `CONFIG_DRM_SDE_EXPO` is enabled in the kona display techpack. It was not, so
+  the node was missing from the boot image and the app disabled DC dimming as
+  unsupported. The techpack config now enables the exposure dim layer, the DSI
+  display creates the node and the SDE CRTC applies a black dim layer while
+  raising the backlight above the low-PWM region (1 = on, 0 = off).
 
 ### Double tap to wake
 
