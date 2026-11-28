@@ -246,6 +246,111 @@ These were **not** in the source ROMs; they were needed to make the ports work h
 
 ---
 
+## 2026-11-28 — Xiaomi Parts permissions, DT2W, Volte hierarchy, Ashes on Fire
+
+### Xiaomi Parts (HBM, thermal, DC dimming)
+
+- Fixed the HBM crash loop: `HBMModeSwitch` read `getHBM()` → `null` when
+  `/sys/class/drm/card0/card0-DSI-1/disp_param` was not writable and passed it
+  straight to `FileUtils.writeLine()`, which threw an NPE and killed the
+  persistent process (`org.lineageos.settings`) every time the switch was touched.
+  The path is null-checked now and the failure is logged.
+- Gave the app its own `devicesettings_app` SELinux domain (layout adapted from
+  EmanuelCN's sm8250-common tree) with:
+  - `vendor_sysfs_graphics` labels for `disp_param`, `hbm_status`, `panel_info`
+    and the DC-dimming `dimlayer_exposure` node;
+  - write access to `sysfs_thermal` for the thermal profiles;
+  - ueventd/init ownership for `disp_param`, the panel backlight and
+    `dimlayer_exposure`.
+- Result: thermal profiles, DC dimming and HBM actually reach their nodes instead
+  of being denied and only logged.
+
+### Double tap to wake
+
+- Kernel: enabled `CONFIG_TOUCHSCREEN_COMMON`, so `tp_common` creates
+  `/sys/touchpanel/double_tap` and the focaltech driver registers its store
+  handler (verified in the built `Image`).
+- Device overlay: `config_doubleTapKeyCode=143` (KEY_WAKEUP, the code the touch
+  driver emits) and the default behaviour set to wake, so
+  Settings → System → Gestures → Off-screen gestures → Double tap exists.
+- `KeyHandler`: the double-tap wake gesture skips the proximity-sensor wait,
+  which added latency and powered up the ultrasound sensor DSP on every wake.
+
+### Fonts
+
+- **Volte Round** now follows the requested weight hierarchy when selected:
+  headings and titles use Semibold, body text stays Regular, secondary Material
+  text, buttons and dialogs are Regular, and the status bar clock uses Regular.
+  The default typography is untouched.
+- `Typeface.updateDefaultFont()` now resolves `sans-serif-medium` from
+  `config_bodyFontFamilyMedium` instead of hardcoding weight 500, so each font's
+  medium family (Volte Round Semibold, Linotte SemiBold, …) is honoured.
+- Added `config_statusBarClockFontFamily` (defaults to the old
+  `config_headlineFontFamilyMedium`) so a font overlay can change the clock family
+  without changing the default.
+
+### Play Integrity / keybox
+
+- Keybox attestation now uses the spoofed profile for the attestation IDs
+  (brand/device/product/manufacturer/model) and for `osVersion`,
+  `osPatchLevel`, `vendorPatchLevel` and `bootPatchLevel`, instead of the real
+  device values. The authorization list is emitted in ascending tag order like
+  KeyMint. This removes the "certified fingerprint + real-device attestation"
+  mismatch that kept Play Integrity at BASIC.
+- The attestation log now prints `os=` and `patch=` so this is verifiable from
+  logcat.
+
+### AOSPA-alioth fixes and improvements
+
+Kernel (`8e989709c068`, `757c2eae4c5b`, `df1ecb6bcb4a`, `362ebfd32fd4` and the
+4.19.260 range):
+
+- Subsystem restarts default to `RESET_SUBSYS_COUPLED`; modem and adsp crashes no
+  longer panic the kernel; SSR failures are always ignored.
+- Linux 4.19.259 → 4.19.260 (56 stable commits, one conflict in the `hub.c`
+  comment fixed by hand).
+
+Framework / Settings / vendor:
+
+- `DeviceConfig`: force-enable `VOLUME_SEPARATE_NOTIFICATION`, so the separate
+  ring/notification volume UI that this tree already ships actually works.
+- Zygote installs its seccomp filter regardless of the SELinux mode.
+- Raw audio decoder max sample rate raised to 192 kHz.
+- Settings: fixed a memory leak in four fragments, stopped resetting A2DP offload
+  when toggling developer options, and added long-press-to-copy on the Wi-Fi QR
+  password.
+- `vendor`: `debug.sf.frame_rate_multiple_threshold=60` (fewer needless refresh
+  switches on the 120 Hz panel) and `/proc/net/unix` restricted to the owner
+  after boot.
+
+### Ashes on Fire
+
+- New top-level Settings section ("Ashes on Fire"), modelled on VoltageOS
+  Powerhub, for device tweaks adapted from other ROMs. First batch, with working
+  backends:
+  - **Volume keys wake device** (`PhoneWindowManager`)
+  - **Volume panel on left** (`VolumeDialogImpl`)
+  - **Double tap to sleep** on the shade and lock screen
+    (`NotificationPanelViewController`)
+  - **Alert only when screen is off** — mutes notification sound and vibration
+    while the screen is on (`NotificationManagerService`)
+  - **Kill button in notification options** — force stop from the notification
+    guts, with a system-package guard (`NotificationInfo` /
+    `NotificationConversationInfo`)
+  - **Game spoofing** (`persist.sys.pixelprops.games`, already honoured by
+    `PropsHooksUtils`)
+- Sources credited in the commits: VoltageOS Powerhub (13) for the
+  shade/notification toggles, AOSPA-alioth for the platform fixes, EmanuelCN for
+  the Xiaomi Parts sepolicy layout.
+
+### Verified
+
+- The pa-sanji AW8697 vibrator HAL (`hardware/xiaomi` AIDL V2,
+  `aw8697_haptic_new` kernel driver, firmware, VINTF and sepolicy) was already
+  complete in this tree and builds; no changes were needed.
+
+---
+
 ## Not included
 
 - **Dolby** — skipped. `pa-sanji/android_hardware_dolby` has a working alioth Stage 1 port.
