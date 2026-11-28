@@ -299,6 +299,37 @@ These were **not** in the source ROMs; they were needed to make the ports work h
   mismatch that kept Play Integrity at BASIC.
 - The attestation log now prints `os=` and `patch=` so this is verifiable from
   logcat.
+- **Real-key leaf hack (adapted from Lunaris-AOSP 16.2 / Project-PenguinOS).**
+  The old path returned a software key pair from `generateKey()` before creating
+  the real TEE key, so DroidGuard could not sign with the attested key and the
+  verdict stayed BASIC even with a valid keybox. Now:
+  - `generateKey()` creates the real TEE key first and rewrites its chain
+    afterwards; the chain is persisted with `updateSubcomponents()`.
+  - `KeyboxCertificateHacker` keeps the real leaf's public key, subject, serial,
+    validity and non-attestation extensions, replaces RootOfTrust
+    (verified/locked), OS/vendor/boot patch levels and the attestation IDs from
+    the spoofed profile, re-signs with the keybox and appends the keybox chain.
+  - `getKeyEntry()` leaf-hacks chains for keys created before the keybox import;
+    software cert generation remains only a TEE-failure fallback.
+  - `KeyboxUtils` picks a usable signing slot, verifies the private key matches a
+    certificate and orders the chain by issuer/signature.
+  - `Build.VERSION.RELEASE/SECURITY_PATCH/SDK_INT` are written through Unsafe
+    with read-back verification, so PIF fields can no longer fail silently.
+  - Logs: `KeyProviderManager: Loaded keybox: source=… EC=… certs/key RSA=…` and
+    `KeyboxImitationHooks: leaf-hacked chain for <alias> … os=… patch=…
+    persisted=…`.
+- This still requires a valid, non-revoked keybox and a matching PIF profile;
+  after importing a keybox, force-stop GMS/Play Store (or reboot) so DroidGuard
+  creates a fresh key.
+
+### Settings fixes
+
+- **Connected devices stripes** — the ten `GroupPreferenceCategory`
+  placeholders were never hidden, so each empty category drew dividers and the
+  page looked striped with Bluetooth off. The controller is now bound to
+  `group_connected_device_list` instead of `group_one`, the container and groups
+  start hidden, and `GroupUtils` reveals the "remaining" group when it receives
+  its first device.
 
 ### AOSPA-alioth fixes and improvements
 
@@ -347,10 +378,19 @@ Framework / Settings / vendor:
   `getPreferenceScreenResId()`/`onCreatePreferences` launched the fragment but
   left it blank. The screen now uses the working pattern and flat preference
   categories, and logs its creation and any missing keys.
+- **Haptics category** — optional vibration for the notification shade pull-down,
+  volume-level changes and brightness-slider changes. All off by default, with
+  per-feature `Settings.System` switches in Ashes on Fire; the hooks use
+  SystemUI's `VibratorHelper` with `EFFECT_TICK`/`USAGE_TOUCH` and throttle
+  brightness to 5 % buckets.
+- **Icons** — every Ashes row now has a Phosphor (regular, MIT) vector icon that
+  follows the accent tint instead of plain text.
 
 ### Launcher3
 
-- Ported the first batch of customizations adapted from VoltageOS Launcher3 (13):
+- Ported the first batch of customizations adapted from VoltageOS Launcher3 (13),
+  one commit per source change with the original authors preserved and sign-off
+  added (the history was rewritten to fix a squashed commit):
   - **Wallpaper scrolling** on/off, **wallpaper zooming**, **short parallax** and
     **single-page centering** (`WallpaperOffsetInterpolator`,
     `BaseDepthController`).
