@@ -413,6 +413,48 @@ Framework / Settings / vendor:
   memory info, task locking, QSB corner radius, phone taskbar, extra grids,
   resize-any-widget, and QuickSpace.
 
+### DisplayFeature color modes
+
+- Ported the MIUI display-feature colour stack from the working sm8250-common
+  tree (Adithya R / Tkiliay, original commits preserved):
+  - **ColorService** — maps the MIUI colour modes to the
+    `vendor.xiaomi.hardware.displayfeature` HAL, restores the mode after AOD,
+    and injects the 3D LUT for the advanced modes.
+  - **HAL** — imported the alioth displayfeature service, implementation,
+    client libraries, `libtinyxml`, and the MIUI `miLut_*` tables; the VPP
+    engine is enabled for the DPPS path.
+  - **Framework/Settings overlays** — Vivid, Saturated, Original, Advanced
+    Saturated/Original/P3/sRGB replace the AOSP Natural/Boosted/Automatic
+    entries.
+  - **Sepolicy** — displayfeature domains, hwservice/vndservice labels,
+    property contexts, and `devicesettings_app` client access.
+- `hardware/xiaomi` now exposes the full HIDL interface, including
+  `sendMessage`/`registerCallback` and the `Status` returns, so the Java
+  client matches the vendor service.
+
+### Back gesture, keybox and DC dimming fixes
+
+- **Gestural navigation API** — ported AOSPA-alioth `19e1b82320d0`
+  (`setBlockedGesturalNavigation`): blocks the edge-back input channel and the
+  shade pull-down while gestural navigation is disabled.
+- **Play Integrity `-66`** — Keymaster rejects `ATTESTATION_ID_*` with
+  `CANNOT_ATTEST_IDS`; the real TEE key is now generated without the ID tags
+  and the keybox leaf adds the spoofed identity back. This removes the
+  cert-generation-only fallback that could not sign.
+- **DC dimming** — the SDE exposure layer now sets
+  `SDE_CRTC_DIRTY_DIM_LAYER_EXPO`, and the sysfs writer no longer takes
+  `panel_lock` twice. The layer only visibly dims below the panel threshold
+  (~440), so test at low brightness.
+- **HBM tile broadcast** — declared `org.lineageos.settings.hbm.UPDATE_TILE`
+  as a protected broadcast; the tile updates were being dropped by AMS.
+- **SystemUI** — separate lock-screen double-tap-to-sleep toggle (with the
+  AOD/pulsing half), runtime volume-panel side changes, volume haptic gating
+  for hardware keys, and a hardened notification kill button.
+- **Launcher3** — second batch: app-drawer/recents opacity defaults, tablet
+  drawer transparency, restart toast, music-search accessibility label,
+  square drawer cells, row-height clipping fix, blur-radius gating, and
+  hotseat QSB width.
+
 ### Verified
 
 - The pa-sanji AW8697 vibrator HAL (`hardware/xiaomi` AIDL V2,
