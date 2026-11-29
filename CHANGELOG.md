@@ -511,7 +511,8 @@ Framework / Settings / vendor:
 
 ### New features
 
-- **Hide screen-capture status** toggle (privacy chip / screen-record icons).
+- **Hide screen-capture status** toggle (screen-record icon and the recording
+  notification's status-bar icon).
 - **Split notification shade** for large screens.
 - **Launcher3 4×6 grid**, with the smartspace clipping fix: the pinned
   smartspace is measured at one row while its content is fixed at 104dp, so
@@ -520,6 +521,37 @@ Framework / Settings / vendor:
   screen.
 - Removed the **volume panel on left** and **notification kill button**
   features.
+
+### Tester-reported fixes
+
+- **Colour modes** still did nothing after the first fix: the displayfeature HAL
+  also links `libclient2slpi.notifier.so`, which needs the CIT sensor interface.
+  The citsensor HAL is now shipped (interface `@1.0`/`@1.1`, implementation,
+  service binary and init rc), closing the `dlopen` chain.
+- **Hide screen capture** was hiding the wrong thing. On phones the media
+  projection privacy chip never appears at all — that monitor is only bound on
+  TV — so the indicator users see is the recording notification's small icon
+  posted by `RecordingService`. It now uses a transparent icon, the blinking
+  stop dot is gated too, and the change applies mid-recording. The "recording
+  saved" notification is left visible on purpose.
+- **OmniJaws** weather in At a Glance had no condition icon. The text size was
+  already the same as the reference ROM; the card's title is dropped because the
+  date layout has no title view, so only the icon was missing. The condition
+  drawable is now resolved from the OmniJaws package, falling back across its
+  icon sets.
+- **Split notification shade** is now landscape-only; the "Ashes on Fire" switch
+  was forcing it in portrait as well.
+- **Dialer** replaced with the VoltageOS 13 dialer: call recording (manual and
+  auto, selectable source/format), call statistics, reverse-lookup providers,
+  Material You and OOS-style in-call UI, SmartMute, proximity-sensor option.
+  Imported as a merge so upstream authorship is preserved; our stale
+  missed-call notification fix is re-applied and its Lineage-only permission
+  dependency dropped.
+- **GameBar 2.0**: in-game overlay with FPS, CPU, GPU and memory readouts,
+  foreground-app detection, quick-settings tile and settings screen, wired to
+  the alioth sysfs nodes.
+- Battery-stats reset now requires `RESET_BATTERY_STATS`; it was reachable
+  without any permission check.
 
 ### Removed
 
@@ -530,4 +562,6 @@ Framework / Settings / vendor:
 ## Not included
 
 - **Dolby** — skipped. `pa-sanji/android_hardware_dolby` has a working alioth Stage 1 port.
-- **Lunaris Dialer** — not ported; the ROM ships the Google Dialer prebuilt.
+- **Lunaris Dialer** — not ported. The tree ships the VoltageOS 13 dialer instead;
+  the Lunaris/Penguin dialer exists only on an unmerged branch and no Google
+  Dialer prebuilt is installed.
