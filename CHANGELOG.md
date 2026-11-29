@@ -605,6 +605,57 @@ Framework / Settings / vendor:
   `audio.primary.kona.so`, which overrides the in-tree HAL, so those commits
   would have shipped nothing.
 
+## 2026-11-30 — split shade on phones, compact heads-up, launcher polish
+
+### Split notification shade
+
+- The shade was laid out with the phone's full-width landscape values even
+  though each half only gets half the screen. In split on a phone it now uses
+  2 Quick Settings columns instead of 4, 3 tile rows instead of 2, and the
+  "skinny notification" side padding is not applied to the already-halved
+  column. Panel and scrim margins are 16 dp instead of 0, and the tiles page
+  margin is half the horizontal margin so the page snaps in after a swipe.
+- The notification side padding hardcoded a divisor of 4 instead of using the
+  real Quick Settings column count; fixed.
+- Nothing changes with the switch off, in portrait, or on tablets.
+- Known limitation: the split transition distances (400 dp / 600 dp) are taller
+  than a phone's landscape viewport (about 393 dp), so the scrim ramp can top
+  out early and settle when the drag ends.
+
+### Launcher
+
+- The pinned At a Glance card sat about 63 dp lower on 4×6 than on 5×5. It was
+  given two grid rows whenever the grid had more than five rows, and the card is
+  centred inside that row, so the extra row pushed it down. The span now depends
+  on whether one row is tall enough for the card's fixed height; grids whose rows
+  are shorter still span two rows to avoid clipping.
+
+### Notifications
+
+- **Compact heads-up** switch: heads-up notifications use a single-line compact
+  card instead of the two-line layout. Off by default. Notifications with a
+  full-screen intent keep the normal layout, and the messaging inline-reply
+  variant is not included.
+
+### Settings
+
+- **Ashes on Fire** regrouped: the Status bar section held two sleep gestures,
+  the shade layout and a privacy switch, while Buttons held a single row. Now
+  Buttons and gestures / Display / Notifications / Haptics / Gaming / Weather.
+- The screen-capture summary described the old indicator-only behaviour; it now
+  says apps cannot detect the recording.
+- Removed four category summaries that were never displayed and described
+  features that do not exist. Added search keywords so rows are found by the
+  words people actually search for.
+
+### Play Integrity
+
+- Logs now report the loaded keybox's signing-certificate serial and expiry, and
+  warn when a certificate has expired. A real Google-rooted keybox loads and the
+  generate-and-import chain is persisted, so the remaining DEVICE verdict is
+  decided by Google against that keybox and the spoofed fingerprint — it is not
+  fixable from the ROM alone. A valid, non-revoked keybox is required.
+
 ## Not included
 
 - **Dolby** — skipped. `pa-sanji/android_hardware_dolby` has a working alioth Stage 1 port.
