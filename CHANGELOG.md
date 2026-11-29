@@ -478,6 +478,55 @@ Framework / Settings / vendor:
 
 ---
 
+## 2026-11-29 — integrity, colour modes, upstream ports and new features
+
+### Play Integrity
+
+- Replaced the certificate-only fallback with Lunaris's generate-and-import
+  design (Pranav Vashi, ported): a real software key is created, its
+  attestation chain signed with the keybox, and the private key imported via
+  `IKeystoreSecurityLevel.importKey()`. The TEE is never asked to attest the
+  spoofed IDs, so `-66 CANNOT_ATTEST_IDS` can no longer degrade the chain to
+  one that cannot sign.
+
+### Display feature / colour modes
+
+- The MIUI displayfeature HAL was failing to load because
+  `libstagefright_foundation-v33.so` was missing; it is now shipped under the
+  versioned name the prebuilt blob links.
+- Torch strength dialog moved to the UI thread; it was crashing with
+  `CalledFromWrongThreadException` when posted from the background looper.
+
+### Upstream ports (AOSPA-alioth)
+
+- media: C2D conversion fixes (decode crash mid-playback).
+- kernel: asoc supported formats (call recording), `kmap_atomic` preemption,
+  AAC 384k cap, alioth Unicode/SDCARD_FS config.
+- frameworks/base and Settings: battery-stats reset, Smart 5G, multi-SIM
+  ringtone, clipboard-overlay toggle, QS/font/clock/media flags, screen
+  recorder preferences, charging-animation accent, plus assorted polish.
+- build/make: 0-compression target files, lock-contention logging only on eng.
+- recovery: quieter encryption mount checks.
+- vendor/aospa: `MainSwitchPreference` helpers, Albanian APNs.
+
+### New features
+
+- **Hide screen-capture status** toggle (privacy chip / screen-record icons).
+- **Split notification shade** for large screens.
+- **Launcher3 4×6 grid**, with the smartspace clipping fix: the pinned
+  smartspace is measured at one row while its content is fixed at 104dp, so
+  on grids taller than five rows it clipped to nothing; it now spans two rows.
+- **OmniJaw weather** provider and widget, feeding At a Glance and the lock
+  screen.
+- Removed the **volume panel on left** and **notification kill button**
+  features.
+
+### Removed
+
+- Audio HAL source fixes were not kept: the device ships Xiaomi's prebuilt
+  `audio.primary.kona.so`, which overrides the in-tree HAL, so those commits
+  would have shipped nothing.
+
 ## Not included
 
 - **Dolby** — skipped. `pa-sanji/android_hardware_dolby` has a working alioth Stage 1 port.
