@@ -524,34 +524,80 @@ Framework / Settings / vendor:
 
 ### Tester-reported fixes
 
-- **Colour modes** still did nothing after the first fix: the displayfeature HAL
-  also links `libclient2slpi.notifier.so`, which needs the CIT sensor interface.
-  The citsensor HAL is now shipped (interface `@1.0`/`@1.1`, implementation,
-  service binary and init rc), closing the `dlopen` chain.
-- **Hide screen capture** was hiding the wrong thing. On phones the media
-  projection privacy chip never appears at all — that monitor is only bound on
-  TV — so the indicator users see is the recording notification's small icon
-  posted by `RecordingService`. It now uses a transparent icon, the blinking
-  stop dot is gated too, and the change applies mid-recording. The "recording
-  saved" notification is left visible on purpose.
+- **Hide screen capture** now does what it says. Two builds were spent hiding the
+  visible indicator, which is not the feature: apps detect a capture through the
+  framework, not the UI. On Android 13 a media projection creates a private
+  virtual display, and `DisplayManager` delivered its add/remove events to every
+  registered listener regardless of access, so any app with no permissions got a
+  free recording indicator. Those events are now withheld from apps that cannot
+  access the display, including the stop event, whose access list had to be
+  snapshotted before the display is torn down. The recorder itself is untouched,
+  and the notification icon and stop-dot hiding from the earlier attempt are
+  kept. App-facing vectors left: none known.
+
+- **Colour modes** stopped changing after the first switch. The displayfeature
+  HAL returned `status:1` on every apply after the teardown and expert-mode
+  pre-transition calls, so the panel only changed colour once per boot. The
+  requested mode is now applied directly, once.
+
+- **Colour modes** also needed the CIT sensor HAL: the displayfeature HAL links
+  `libclient2slpi.notifier.so`, which needs
+  `vendor.xiaomi.hardware.citsensorservice@1.1.so`. The interface libs,
+  implementation, service binary and init rc are shipped.
+
+- **GameBar** could not be opened: its settings screen relaunched the usage
+  access screen on every resume, so leaving that screen jumped straight back
+  into it. It now asks once per entry.
+
+- **Locking recents tasks** only hid the task in the launcher while the system
+  still removed it, so Clear All always killed it. The launcher now stores the
+  lock list in the settings key the system reads, and
+  `RecentTasks.removeAllVisibleTasks` honours it.
+
 - **OmniJaws** weather in At a Glance had no condition icon. The text size was
   already the same as the reference ROM; the card's title is dropped because the
   date layout has no title view, so only the icon was missing. The condition
   drawable is now resolved from the OmniJaws package, falling back across its
   icon sets.
+
 - **Split notification shade** is now landscape-only; the "Ashes on Fire" switch
   was forcing it in portrait as well.
+
 - **Dialer** replaced with the VoltageOS 13 dialer: call recording (manual and
   auto, selectable source/format), call statistics, reverse-lookup providers,
   Material You and OOS-style in-call UI, SmartMute, proximity-sensor option.
   Imported as a merge so upstream authorship is preserved; our stale
   missed-call notification fix is re-applied and its Lineage-only permission
   dependency dropped.
+
 - **GameBar 2.0**: in-game overlay with FPS, CPU, GPU and memory readouts,
   foreground-app detection, quick-settings tile and settings screen, wired to
   the alioth sysfs nodes.
+
 - Battery-stats reset now requires `RESET_BATTERY_STATS`; it was reachable
   without any permission check.
+
+- The bootloop from the previous build was a missing privapp permission:
+  GameBar declares `PACKAGE_USAGE_STATS`, which is `signature|privileged`, so
+  `system_server` aborted in `PermissionManagerServiceImpl.onSystemReady`.
+  `XiaomiParts` now ships a privapp allowlist. The file has to end in `.xml` —
+  `SystemConfig` skips anything else, so the module installs it under its real
+  name now.
+
+### Launcher
+
+- Recents quick-action toggles: screenshot, clear all, and Lens visibility.
+- Memory info in recents (off by default). Reads happen on a background thread
+  at most once a second and only while the overview is visible, so nothing runs
+  on the main thread or while recents is closed.
+- Locked recents tasks, with lock/unlock toasts.
+- Custom themed icon packs: the picker lives in ThemePicker and the launcher
+  resolves the selected pack's icon map, caching it per pack and falling back to
+  the built-in map when the pack is missing or has no map.
+- Bug fixes: clearing an empty recents list, tablet taskbar crash with the
+  search bar disabled, left/right cutout in the tablet app drawer, RTL margin in
+  the all-apps education view, disabled seekbar icons invisible in dark theme,
+  and rounded recents corners on devices without a round screen.
 
 ### Removed
 
