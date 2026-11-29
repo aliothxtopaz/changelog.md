@@ -455,6 +455,21 @@ Framework / Settings / vendor:
   square drawer cells, row-height clipping fix, blur-radius gating, and
   hotseat QSB width.
 
+### Latest fixes
+
+- **Immersive navigation no longer breaks the back gesture.** AOSPA's old
+  "hide gestural navigation hint bar" feature toggled the very overlay the
+  Immersive Navigation switch enables, so enabling immersive quietly dropped
+  the nav bar back to three-button mode. Reverted upstream-style; the
+  "Gesture bar" switch is gone with it.
+- **Torch strength slider works.** The flashlight tile forced
+  `handlesLongClick = false`, making the seekbar dialog unreachable. Long
+  press opens the slider again when the HAL reports more than one level.
+- **"Alert only when screen is off" is no longer inverted.** The backing key
+  means "alert while the screen is on", so the switch was showing the
+  opposite of what it did.
+- **Abstruct removed** (11.4 MB; adapted from RvOS `de9d952`).
+
 ### Verified
 
 - The pa-sanji AW8697 vibrator HAL (`hardware/xiaomi` AIDL V2,
