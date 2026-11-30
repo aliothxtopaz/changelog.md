@@ -248,8 +248,8 @@ These were **not** in the source ROMs; they were needed to make the ports work h
 
 ## 0.1 — 2026-11-30 (fixes from tester reports)
 
-All six reports traced to a specific commit or a missing companion commit, not to
-guesswork. Every fix below names the cause.
+Every report below was traced to a specific commit or a missing companion commit, not to
+guesswork. Every fix names the cause.
 
 ### Play Integrity
 
@@ -260,6 +260,15 @@ guesswork. Every fix below names the cause.
   device and are therefore invented. Removed the pre-emption so the real key is
   generated and leaf-hacked first, with the import path kept as the fallback when
   generation throws.
+
+- **A spoofed fingerprint could contradict itself.** A profile supplies
+  `BRAND`/`PRODUCT`/`DEVICE` and a `FINGERPRINT`, and the fingerprint's first field
+  has to match them. The string was applied verbatim, so a profile pasted from a
+  different device shipped a mismatch (for example a `cheetah` product with a
+  `bluejay` device) and the build was rejected while BASIC — which only needs a
+  well-formed product — still passed. The fingerprint's brand/product/device field
+  is now rebuilt from the profile's own props, and `RELEASE`/`ID`/`TYPE`/`TAGS` are
+  derived from the fingerprint instead of being copied separately.
 
 ### Display
 
@@ -285,6 +294,18 @@ guesswork. Every fix below names the cause.
   `startForeground()` for the whole recording still used the red capture icon; only
   the error and processing notifications had been changed. It now uses the
   transparent icon and drops the chronometer and red tint while the setting is on.
+  Android 13 cannot remove a foreground-service row at all, so while the setting is
+  on the recording now uses a LOW-importance channel that keeps it silent.
+
+- **Double-tap-to-wake woke the device and then put it straight back to sleep.**
+  The gesture is detected twice: `KeyHandler` wakes the device, then SystemUI's
+  pulsing gesture listener sees the same `ACTION_UP`. Because the wake had already
+  cleared `isDozing`, that listener fell through to its double-tap-to-*sleep* branch
+  and called `goToSleep()` a few hundred milliseconds later. Measured on device:
+  5 of 6 double-tap wakes re-slept within 1.3 s, and 0 of 3 power-button wakes did.
+  The gesture's dozing state is now latched on `ACTION_DOWN` and the whole gesture
+  is treated as a wake, plus taps in the shade are ignored for 1.5 s after dozing
+  ends because the waking input is delivered late.
 
 ### Settings
 
@@ -294,13 +315,8 @@ guesswork. Every fix below names the cause.
   `ClassNotFoundException` and killed the screen. Ported the missing class and its
   `GlobalSettingsStore`.
 
-### Not fixed
-
-- **Double-tap-to-wake** was reported as broken, but every file that implements it is
-  byte-identical between the last working build and this one, and the attached log
-  was captured two days before the build. The likely cause is a runtime setting
-  (`gestures_enabled` or `gesture_double_tap` being `0`), which disables both the
-  power HAL and KeyHandler paths at once. Left untouched rather than guessed at.
+- **Split notification shade removed.** It never worked reliably on a phone; the
+  toggle and its strings are gone.
 
 ---
 
