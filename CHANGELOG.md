@@ -246,6 +246,64 @@ These were **not** in the source ROMs; they were needed to make the ports work h
 
 ---
 
+## 0.1 — 2026-11-30 (fixes from tester reports)
+
+All six reports traced to a specific commit or a missing companion commit, not to
+guesswork. Every fix below names the cause.
+
+### Play Integrity
+
+- **GMS always received the fabricated attestation chain.** The KeyPairGeneratorSpi
+  called the generate+import path *before* the real TEE key generation, so the
+  real-TEE leaf hack never ran for GMS targets. That path builds its `RootOfTrust`
+  from `getBootKey()`/`getBootHash()`, which have no vbmeta digest to read on this
+  device and are therefore invented. Removed the pre-emption so the real key is
+  generated and leaf-hacked first, with the import path kept as the fallback when
+  generation throws.
+
+### Display
+
+- **Colour modes would not change.** The overlay replaced the AOSP modes
+  (`0`/`1`/`3`) with vendor RenderIntent ids (`256`–`269`). Those ids are only
+  honoured when the display HAL advertises the matching RenderIntents, and this
+  HAL advertises none of them — so SurfaceFlinger logged `map unknown … Unknown
+  RenderIntent` and fell back to native, while the framework kept requesting mode
+  `0`, which the overlay had removed. Restored `{0, 1, 3}` and taught `ColorService`
+  to drive the same panel tuning from them, keeping the old ids as aliases so a
+  persisted vendor value still applies until the next pick.
+
+### Launcher
+
+- **At a Glance vanished on the 4x6 grid.** The pinned smartspace claimed two grid
+  rows whenever the grid had more than five rows, so on 4x6 its content was pushed
+  into row 1 — where migrated icons and folders live. Reverted the row-span rule to
+  the previous behaviour.
+
+### SystemUI
+
+- **Hide capture status did nothing while recording.** The notification posted by
+  `startForeground()` for the whole recording still used the red capture icon; only
+  the error and processing notifications had been changed. It now uses the
+  transparent icon and drops the chronometer and red tint while the setting is on.
+
+### Settings
+
+- **Settings → Notifications crashed.** The heads-up switch inflates
+  `co.aospa.framework.preference.GlobalSettingSwitchPreference`, but the commit that
+  adds that class was never merged into this branch, so the preference manager threw
+  `ClassNotFoundException` and killed the screen. Ported the missing class and its
+  `GlobalSettingsStore`.
+
+### Not fixed
+
+- **Double-tap-to-wake** was reported as broken, but every file that implements it is
+  byte-identical between the last working build and this one, and the attached log
+  was captured two days before the build. The likely cause is a runtime setting
+  (`gestures_enabled` or `gesture_double_tap` being `0`), which disables both the
+  power HAL and KeyHandler paths at once. Left untouched rather than guessed at.
+
+---
+
 ## Not included
 
 - **Dolby** — skipped. `pa-sanji/android_hardware_dolby` has a working alioth Stage 1 port.
